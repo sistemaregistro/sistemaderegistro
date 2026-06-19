@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SISTEMA DE REGISTRO | Generador QR</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root {
+            --primary: #0078D7;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #000000, #001f3f, #000000);
+            background-size: 200% 200%;
+            animation: gradientMove 10s ease infinite;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        @keyframes gradientMove { 
+            0% { background-position: 0% 50%; } 
+            50% { background-position: 100% 50%; } 
+            100% { background-position: 0% 50%; } 
+        }
+        
+        .container {
+            width: 90%;
+            max-width: 400px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 2.5rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            position: relative;
+            overflow: hidden;
+            z-index: 10;
+        }
+
+        .screen {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+        .screen.active {
+            display: block;
+            opacity: 1;
+        }
+
+        h2 { text-align: center; margin-bottom: 20px; font-weight: 400; }
+        
+        .form-group { margin-bottom: 15px; position: relative; }
+        input {
+            width: 100%;
+            padding: 12px;
+            box-sizing: border-box;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            color: white;
+            outline: none;
+            transition: 0.3s;
+        }
+        input::placeholder { color: #ccc; }
+        input:focus { border-color: var(--primary); background: rgba(255, 255, 255, 0.2); }
+
+        .password-container input { padding-right: 45px; }
+        .toggle-password {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            user-select: none;
+            font-size: 16px;
+            color: #ccc;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.2s, background 0.3s;
+            margin-top: 10px;
+        }
+        button:hover { background: #005bb5; transform: translateY(-2px); }
+        button:active { transform: translateY(0); }
+
+        .link-btn {
+            background: none;
+            color: #aaa;
+            font-size: 14px;
+            margin-top: 15px;
+            font-weight: 400;
+            padding: 5px;
+            width: auto;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .link-btn:hover { background: none; color: #fff; transform: none; text-decoration: underline; }
+
+        .loader {
+            display: none;
+            text-align: center;
+            font-size: 14px;
+            color: #fff;
+            margin-top: 10px;
+        }
+
+        #qr-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 20px;
+            display: none;
+        }
+        #qrcode-wrapper {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        #qrcode img { margin: 0 auto; }
+        
+        .error-msg, .success-msg { font-size: 14px; text-align: center; margin-top: 10px; display: none; padding: 10px; border-radius: 8px;}
+        .error-msg { color: #ff6b6b; background: rgba(255, 107, 107, 0.1); }
+        .success-msg { color: #51cf66; background: rgba(81, 207, 102, 0.1); }
+
+        .support-box {
+            display: none;
+            background: rgba(230, 126, 34, 0.1);
+            border: 1px solid rgba(230, 126, 34, 0.3);
+            border-radius: 15px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+        .support-box h3 {
+            margin: 0 0 10px 0;
+            font-size: 15px;
+            color: #e67e22;
+            text-align: center;
+            font-weight: 500;
+        }
+        .support-box p {
+            margin: 0 0 12px 0;
+            font-size: 12px;
+            color: #ddd;
+            text-align: center;
+            line-height: 1.4;
+        }
+        .support-box input[readonly] {
+            background: rgba(255, 255, 255, 0.03);
+            color: #aaa;
+            border-color: rgba(255, 255, 255, 0.05);
+            cursor: not-allowed;
+        }
+
+        .footer {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            text-align: center;
+            font-size: 14px;
+            color: #ccc;
+            z-index: 1;
+            line-height: 1.6;
+        }
+        .footer .small-text {
+            font-size: 11px;
+            color: #888;
+            display: block;
+            margin-bottom: 2px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="login-screen" class="screen active">
+        <h2>Iniciar Sesión</h2>
+        <form id="login-form">
+            <div class="form-group"><input type="email" id="log-email" placeholder="Email" required></div>
+            <div class="form-group password-container">
+                <input type="password" id="log-pass" placeholder="Contraseña" required>
+                <span class="toggle-password" onclick="togglePassword('log-pass', this)">👁️</span>
+            </div>
+            <button type="submit">Ingresar</button>
+            <div id="login-error" class="error-msg"></div>
+            <div id="login-loader" class="loader">Procesando...</div>
+        </form>
+        <button type="button" class="link-btn" onclick="switchScreen('forgot-screen')">¿Olvidaste tu contraseña?</button>
+        <button type="button" class="link-btn" onclick="switchScreen('register-screen')">¿No tienes cuenta? Regístrate</button>
+    </div>
+
+    <div id="forgot-screen" class="screen">
+        <h2>Recuperar Contraseña</h2>
+        <p style="text-align: center; font-size: 14px; color: #ccc; margin-bottom: 15px;">Te enviaremos tu contraseña al correo.</p>
+        <form id="forgot-form">
+            <div class="form-group"><input type="email" id="forgot-email" placeholder="Ingresa tu email registrado" required></div>
+            <button type="submit">Enviar Correo</button>
+            <div id="forgot-error" class="error-msg"></div>
+            <div id="forgot-success" class="success-msg"></div>
+            <div id="forgot-loader" class="loader">Enviando...</div>
+        </form>
+        <button type="button" class="link-btn" onclick="switchScreen('login-screen')">Volver al Login</button>
+    </div>
+
+    <div id="register-screen" class="screen">
+        <h2>Registro</h2>
+        <form id="register-form">
+            <div class="form-group">
+                <input type="text" id="reg-nombre" placeholder="Nombre (Selecciona o escribe)" list="names-list" autocomplete="off" required>
+                <datalist id="names-list"></datalist>
+            </div>
+            <div class="form-group"><input type="text" id="reg-curso" placeholder="Curso" required></div>
+            <div class="form-group"><input type="email" id="reg-email" placeholder="Email" required></div>
+            <div class="form-group password-container">
+                <input type="password" id="reg-pass" placeholder="Contraseña" required>
+                <span class="toggle-password" onclick="togglePassword('reg-pass', this)">👁️</span>
+            </div>
+            <div class="form-group password-container">
+                <input type="password" id="reg-pass-conf" placeholder="Confirmar Contraseña" required>
+                <span class="toggle-password" onclick="togglePassword('reg-pass-conf', this)">👁️</span>
+            </div>
+            <button type="submit">Crear Cuenta</button>
+            <div id="reg-error" class="error-msg"></div>
+            <div id="reg-loader" class="loader">Registrando...</div>
+        </form>
+
+        <div id="support-box" class="support-box">
+            <h3>Formulario de Soporte</h3>
+            <p>Tu nombre no coincide con los registros oficiales. Completa los datos para enviar una solicitud de revisión:</p>
+            <form id="support-form">
+                <div class="form-group"><input type="text" id="sup-nombre" placeholder="Nombre" required></div>
+                <div class="form-group"><input type="text" id="sup-curso" placeholder="Curso" required></div>
+                <div class="form-group"><input type="email" id="sup-email" placeholder="Email" readonly title="Este es el correo que intentaste registrar"></div>
+                <button type="submit" style="background: #e67e22;">Enviar Reporte</button>
+                <div id="sup-error" class="error-msg"></div>
+                <div id="sup-success" class="success-msg"></div>
+                <div id="sup-loader" class="loader">Enviando a soporte...</div>
+            </form>
+        </div>
+
+        <button type="button" class="link-btn" onclick="switchScreen('login-screen')">Volver al Login</button>
+    </div>
+
+    <div id="dashboard-screen" class="screen">
+        <h2>Panel de Usuario</h2>
+        <div id="dash-error" class="error-msg" style="display:none; margin-bottom: 15px;"></div>
+        <div id="qr-container">
+            <p style="text-align: center; font-size: 14px; margin-bottom: 10px;">Tu QR de Acceso Único ¡NO LO COMPARTAS!</p>
+            <div id="qrcode-wrapper">
+                <div id="qrcode"></div>
+            </div>
+            <button id="btn-download-qr" onclick="downloadQR()" style="margin-top: 15px;">Descargar QR</button>
+        </div>
+        <button type="button" class="link-btn" onclick="logout()">Cerrar Sesión</button>
+    </div>
+</div>
+
+<div class="footer">
+    <span class="small-text">Hecho por Ezequiel Martino</span>
+    Contacto sistemaregistro8@gmail.com
+</div>
+
+<script>
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxUB1W7T8og826UXexIZ-j0dOVELpdTb6-l2Qev53CdkdB-SIZe_AItBslGrpWLBtFh/exec'; 
+    let currentUserEmail = '';
+    let currentToken = '';
+
+    // NUEVA FUNCIÓN: CARGAR LA LISTA OFICIAL DESDE EXCEL AL INICIAR LA WEB
+    async function loadOfficialNames() {
+        try {
+            const response = await fetch(SCRIPT_URL, {
+                method: 'POST',
+                body: new URLSearchParams({ action: 'getNames' })
+            });
+            const res = await response.json();
+            if (res && res.status === 'success') {
+                const datalist = document.getElementById('names-list');
+                datalist.innerHTML = ''; // Limpiar previo
+                res.nombres.forEach(nombre => {
+                    const option = document.createElement('option');
+                    option.value = nombre;
+                    datalist.appendChild(option);
+                });
+            }
+        } catch (error) {
+            console.error("Error cargando los nombres de la lista:", error);
+        }
+    }
+
+    // Ejecutar la carga de nombres automáticamente
+    window.addEventListener('DOMContentLoaded', loadOfficialNames);
+
+    function togglePassword(inputId, icon) {
+        const input = document.getElementById(inputId);
+        if (input.type === "password") {
+            input.type = "text";
+            icon.innerText = "🙈";
+        } else {
+            input.type = "password";
+            icon.innerText = "👁️";
+        }
+    }
+
+    function switchScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => {
+            s.classList.remove('active');
+            setTimeout(() => s.style.display = 'none', 400);
+        });
+        
+        document.querySelectorAll('.error-msg, .success-msg').forEach(el => el.style.display = 'none');
+        document.getElementById('support-box').style.display = 'none';
+        document.getElementById('support-form').reset();
+        
+        setTimeout(() => {
+            const screen = document.getElementById(screenId);
+            screen.style.display = 'block';
+            setTimeout(() => screen.classList.add('active'), 50);
+        }, 400);
+    }
+
+    async function fetchBackend(data, loaderId, errorId) {
+        document.getElementById(loaderId).style.display = 'block';
+        if(document.getElementById(errorId)) document.getElementById(errorId).style.display = 'none';
+        
+        try {
+            const response = await fetch(SCRIPT_URL, {
+                method: 'POST',
+                body: new URLSearchParams(data) 
+            });
+            const result = await response.json();
+            document.getElementById(loaderId).style.display = 'none';
+            return result;
+        } catch (error) {
+            document.getElementById(loaderId).style.display = 'none';
+            showError(errorId, "Error de conexión. Intenta de nuevo.");
+            return null;
+        }
+    }
+
+    function showError(elementId, msg, isSuccess = false) {
+        const el = document.getElementById(elementId);
+        if(!el) return;
+        el.innerText = msg;
+        el.style.display = 'block';
+        el.className = isSuccess ? 'success-msg' : 'error-msg';
+    }
+
+    // REGISTRO
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const pass = document.getElementById('reg-pass').value;
+        const passConf = document.getElementById('reg-pass-conf').value;
+
+        if (pass !== passConf) return showError('reg-error', "Las contraseñas no coinciden.");
+
+        const emailIntentado = document.getElementById('reg-email').value;
+
+        const data = {
+            action: 'register',
+            nombre: document.getElementById('reg-nombre').value,
+            curso: document.getElementById('reg-curso').value,
+            email: emailIntentado,
+            password: pass
+        };
+
+        const res = await fetchBackend(data, 'reg-loader', 'reg-error');
+        if (res && res.status === 'success') {
+            alert('Registro exitoso. Ya puedes iniciar sesión.');
+            document.getElementById('register-form').reset();
+            switchScreen('login-screen');
+        } else if (res) {
+            showError('reg-error', res.message || "Error al registrar.");
+            
+            if (res.invalidName) {
+                document.getElementById('sup-nombre').value = document.getElementById('reg-nombre').value;
+                document.getElementById('sup-curso').value = document.getElementById('reg-curso').value;
+                document.getElementById('sup-email').value = emailIntentado; 
+                document.getElementById('support-box').style.display = 'block';
+            }
+        }
+    });
+
+    // FORMULARIO DE SOPORTE
+    document.getElementById('support-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const data = {
+            action: 'support',
+            nombre: document.getElementById('sup-nombre').value,
+            curso: document.getElementById('sup-curso').value,
+            email: document.getElementById('sup-email').value
+        };
+
+        const res = await fetchBackend(data, 'sup-loader', 'sup-error');
+        if (res && res.status === 'success') {
+            showError('sup-success', res.message, true);
+            setTimeout(() => {
+                switchScreen('login-screen');
+            }, 3500);
+        } else if (res) {
+            showError('sup-error', res.message || "Ocurrió un error al enviar el reporte.");
+        }
+    });
+
+    // LOGIN
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('log-email').value;
+        const password = document.getElementById('log-pass').value;
+
+        const res = await fetchBackend({ action: 'login', email, password }, 'login-loader', 'login-error');
+        if (res && res.status === 'success') {
+            currentUserEmail = email;
+            document.getElementById('login-form').reset();
+            setupDashboard(res.qrToken); 
+            switchScreen('dashboard-screen');
+        } else if (res) {
+            showError('login-error', res.message || "Credenciales incorrectas.");
+        }
+    });
+
+    // RECUPERAR CONTRASEÑA
+    document.getElementById('forgot-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('forgot-email').value;
+
+        const res = await fetchBackend({ action: 'forgot', email }, 'forgot-loader', 'forgot-error');
+        if (res && res.status === 'success') {
+            showError('forgot-success', res.message || "Contraseña enviada a tu correo.", true);
+            setTimeout(() => {
+                document.getElementById('forgot-form').reset();
+                switchScreen('login-screen');
+            }, 3000);
+        } else if (res) {
+            showError('forgot-error', res.message || "El correo no está registrado.");
+        }
+    });
+
+    // PANEL DE USUARIO
+    function setupDashboard(qrToken) {
+        document.getElementById('qr-container').style.display = 'none';
+        document.getElementById('qrcode').innerHTML = '';
+        document.getElementById('dash-error').style.display = 'none';
+
+        if (qrToken && qrToken !== "") {
+            currentToken = qrToken;
+            renderQR(currentToken);
+        } else {
+            currentToken = '';
+            showError('dash-error', "Error en credenciales del QR de Acceso.");
+        }
+    }
+
+    function renderQR(text) {
+        document.getElementById('qr-container').style.display = 'flex';
+        new QRCode(document.getElementById("qrcode"), {
+            text: text.toString(),
+            width: 200,
+            height: 200,
+            colorDark : "#000000",
+            colorLight : "#ffffff",
+            correctLevel : QRCode.CorrectLevel.H
+        });
+    }
+
+    function downloadQR() {
+        const canvas = document.querySelector('#qrcode canvas');
+        const qrImage = document.querySelector('#qrcode img');
+        if (!canvas && !qrImage) return;
+
+        const tempCanvas = document.createElement('canvas');
+        const ctx = tempCanvas.getContext('2d');
+        const size = 200; 
+        const padding = 20; 
+
+        tempCanvas.width = size + (padding * 2);
+        tempCanvas.height = size + (padding * 2);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+
+        if (canvas) {
+            ctx.drawImage(canvas, padding, padding);
+        } else if (qrImage) {
+            ctx.drawImage(qrImage, padding, padding);
+        }
+
+        const imageUrl = tempCanvas.toDataURL("image/jpeg", 1.0);
+        const downloadLink = document.createElement("a");
+        downloadLink.href = imageUrl;
+        downloadLink.download = `ID_Acceso_QR_${currentToken}.jpg`;
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        document.body.removeChild(downloadLink);
+    }
+
+    function logout() {
+        currentUserEmail = '';
+        currentToken = '';
+        switchScreen('login-screen');
+    }
+</script>
+
+</body>
+</html>
